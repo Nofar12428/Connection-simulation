@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>Level 2 Brain Network Simulation</title>
+<style>
+  body { margin:0; font-family: Arial, sans-serif; background:#111; color:#eee; direction: rtl; }
+  #container { display:flex; height:100vh; }
+  #canvas { flex:1; }
+  #panel { width:300px; padding:20px; background:#222; box-shadow:0 0 10px #000; }
+  h1 { font-size:18px; margin-top:0; }
+  label { display:block; margin-top:12px; }
+  input[type=range] { width:100%; }
+  .stat { margin-top:10px; font-size:14px; }
+  button { margin-top:10px; padding:6px 12px; border:none; border-radius:4px; background:#2b6cff; color:#fff; cursor:pointer; }
+  .explanation { margin-top:12px; font-size:12px; color:#ccc; background:#333; padding:8px; border-radius:4px; }
+</style>
+</head>
+<body>
+<div id="container">
+  <canvas id="canvas"></canvas>
+  <div id="panel">
+    <h1>סימולציית רשמת ברירת מחדל </h1>
+    <label>זרימת דם לרשת ברירת מחדל: <span id="bloodText">100%</span></label>
+    <input type="range" id="bloodSlider" min="0" max="100" value="100">
+    <div class="stat">אנטרופיה משוערת: <span id="entropyVal">0.00</span></div>
+    <div class="stat"> קוהרנטיות:  <span id="cohVal">0.00</span></div>
+    <button id="resetBtn">איפוס</button>
+    <div class="explanation">
+      <strong>קוהרנטיות DMN:</strong> מדד עד כמה האזורים ברשת ברירת המחדל "מסונכרנים" זה עם זה. קוהרנטיות גבוהה = מחשבות נעות במסלול קבוע.<br> קוהרנטיות נמוכה = הרשת פחות מסודרת, המוח יותר גמיש.
+      <br><br>
+      <strong>אנטרופיה:</strong> מדד לאי־סדר במוח.<br> ערכים גבוהים = קשרים פחות יציבים, גמישות מחשבתית גבוהה.<br>  ערכים נמוכים = קשרים מסודרים וקבועים.
+    </div>
+  </div>
+</div>
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth - 300;
+canvas.height = window.innerHeight;
+
+const N = 20;
+let nodes = [], edges = [];
+
+for(let i=0;i<N;i++) {
+  nodes.push({x:Math.random()*canvas.width, y:Math.random()*canvas.height, isDMN:i<Math.floor(N*0.6)});
+}
+
+for(let i=0;i<N;i++){
+  for(let j=i+1;j<N;j++){
+    if(Math.random()<0.3){
+      edges.push({from:i,to:j,strength:Math.random()});
+    }
+  }
+}
+
+let bloodFlow = 1.0;
+const bloodSlider = document.getElementById('bloodSlider');
+const bloodText = document.getElementById('bloodText');
+const entropyVal = document.getElementById('entropyVal');
+const cohVal = document.getElementById('cohVal');
+const resetBtn = document.getElementById('resetBtn');
+
+bloodSlider.addEventListener('input',()=>{
+  bloodFlow = bloodSlider.value/100;
+  bloodText.textContent = bloodSlider.value + '%';
+});
+resetBtn.addEventListener('click',()=>{
+  bloodSlider.value = 100; bloodFlow = 1.0; bloodText.textContent='100%';
+  nodes.forEach(n=>{n.x = Math.random()*canvas.width; n.y=Math.random()*canvas.height;});
+  edges.forEach(e=>e.strength=Math.random());
+});
+
+function computeStats(){
+  let entropy = (1-bloodFlow)*2.5;
+  let coh = bloodFlow * 1.0;
+  entropyVal.textContent = entropy.toFixed(2);
+  cohVal.textContent = coh.toFixed(2);
+}
+
+function draw(){
+  ctx.fillStyle='#111'; ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  nodes.forEach(n=>{
+    let dx=(Math.random()-0.5)*(3-bloodFlow*2);
+    let dy=(Math.random()-0.5)*(3-bloodFlow*2);
+    n.x = Math.min(Math.max(n.x+dx,0),canvas.width);
+    n.y = Math.min(Math.max(n.y+dy,0),canvas.height);
+  });
+
+  edges.forEach(e=>{
+    const from = nodes[e.from];
+    const to = nodes[e.to];
+    let effStrength = e.strength * (nodes[e.from].isDMN&&nodes[e.to].isDMN ? bloodFlow : 1.0);
+    if(Math.random() < bloodFlow){
+      ctx.strokeStyle = `rgba(100,200,255,${effStrength*0.5})`;
+      ctx.beginPath(); ctx.moveTo(from.x,from.y); ctx.lineTo(to.x,to.y); ctx.stroke();
+    }
+  });
+
+  nodes.forEach(n=>{
+    ctx.beginPath();
+    ctx.arc(n.x,n.y,5,0,Math.PI*2);
+    ctx.fillStyle = n.isDMN ? '#ffb84d' : '#44aacc';
+    ctx.fill();
+  });
+
+  computeStats();
+  requestAnimationFrame(draw);
+}
+draw();
+
+window.addEventListener('resize',()=>{
+  canvas.width = window.innerWidth - 300;
+  canvas.height = window.innerHeight;
+});
+</script>
+</body>
+</html>
